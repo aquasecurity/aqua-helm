@@ -147,6 +147,7 @@ spec:
               key: admin-password
         {{- end }}
         {{- end }}
+        {{- include "aqua.forensicStorage.env" . | nindent 8 }}
         {{- include "server.extraEnvironmentVars" .Values.web | nindent 8 }}
         {{- include "server.extraSecretEnvironmentVars" .Values.web | nindent 8 }}
         ports:
@@ -167,7 +168,7 @@ spec:
 {{- end }}
         volumeMounts:
         {{- with .Values.web.extraVolumeMounts }}
-          {{- toYaml . | nindent 10 }}
+          {{- toYaml . | nindent 8 }}
         {{- end }}
         {{- if .Values.dockerSock.mount }}
         - mountPath: /var/run/docker.sock
@@ -188,6 +189,7 @@ spec:
           mountPath: /etc/security/keytabs
           readOnly: true
         {{- end }}
+        {{- include "aqua.forensicStorage.volumeMounts" . | nindent 8 }}
         {{- include "server.additionalCertVolumeMounts" .Values | nindent 8 }}
         resources:
 {{ toYaml .Values.web.resources | indent 12 }}
@@ -248,5 +250,6 @@ spec:
           - key: {{ .Values.global.db.kerberos.keytabSecretKey }}
             path: {{ .Values.global.db.kerberos.keytabSecretKey }}
       {{- end }}
+      {{- include "aqua.forensicStorage.volumes" . | nindent 6 }}
       {{- include "server.additionalCertVolumes" .Values | nindent 6 }}
 

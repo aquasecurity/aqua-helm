@@ -1,6 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## 2022.4.19 (Dec 2nd, 2026)
+* SLK-155243 Add global.forensicStorage for self-hosted forensic artifact storage (SLK-129250)
+* SLK-155243 Fix extraVolumeMounts rendering at a different indentation from the other volumeMounts, which produced invalid YAML when combined with any of them (SLK-129250)
+
 ## 2022.4.18 ( May 3rd, 2026 )
 * Update the version of the helm chart to 2022.4.18
 
