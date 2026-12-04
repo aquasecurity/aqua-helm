@@ -223,8 +223,8 @@ Gateway API: fail fast on invalid configuration (included once, from gateway-api
 {{- if regexMatch "^[0-9.]+$|:" $hostname -}}
 {{- fail "gatewayAPI.hostname must be a DNS name; TLSRoute does not accept IP addresses" -}}
 {{- end -}}
-{{- if or (gt (len $hostname) 253) (not (regexMatch `^(\*\.)?[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` $hostname)) -}}
-{{- fail "gatewayAPI.hostname must be a lowercase RFC 1123 hostname (a-z, 0-9, '-', '.'; no uppercase, underscores or trailing dot; max 253 characters)" -}}
+{{- if or (gt (len $hostname) 253) (not (regexMatch `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` $hostname)) -}}
+{{- fail "gatewayAPI.hostname must be a concrete lowercase RFC 1123 hostname (a-z, 0-9, '-', '.'; no wildcards, uppercase, underscores or trailing dot; max 253 characters)" -}}
 {{- end -}}
 {{- $section := toString $g.gateway.sectionName -}}
 {{- if or (not $section) (gt (len $section) 253) (not (regexMatch `^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$` $section)) -}}

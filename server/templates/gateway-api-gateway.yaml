@@ -1,4 +1,4 @@
-{{- if .Values.gatewayAPI.enabled }}
+{{- if (.Values.gatewayAPI | default dict).enabled }}
 {{- if .Values.gatewayAPI.gateway.create }}
 apiVersion: {{ include "aqua.gatewayAPI.apiVersion" . }}
 kind: Gateway

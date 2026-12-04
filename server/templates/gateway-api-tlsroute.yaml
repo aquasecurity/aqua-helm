@@ -1,4 +1,4 @@
-{{- if .Values.gatewayAPI.enabled }}
+{{- if (.Values.gatewayAPI | default dict).enabled }}
 {{- include "aqua.gatewayAPI.validate" . }}
 apiVersion: {{ include "aqua.gatewayAPI.tlsRoute.apiVersion" . }}
 kind: TLSRoute

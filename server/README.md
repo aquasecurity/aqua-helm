@@ -213,9 +213,10 @@ The Aqua Web Console is not routed through the Gateway API.
 - Check whether your implementation already created a GatewayClass: `kubectl get gatewayclass`. If it did, set
   `gatewayAPI.gatewayClass.name` to it. Only set `gatewayAPI.gatewayClass.create=true` (with `name` and
   `controllerName`) if none exists, for example with Envoy Gateway. Do not reuse the name of an existing
-  GatewayClass: its controller cannot be changed. A GatewayClass created by the chart belongs to that release and
-  is removed on `helm uninstall`. To install a second Aqua server in the same cluster, set
-  `gatewayAPI.gatewayClass.create=false` and `gatewayAPI.gatewayClass.name` to the existing class.
+  GatewayClass: its controller cannot be changed. A GatewayClass created by the chart belongs to that single
+  release and is removed on `helm uninstall`. If multiple Aqua server releases will share a GatewayClass in the
+  same cluster, create the GatewayClass outside the chart (with `kubectl` or via your Gateway API implementation)
+  and set `gatewayAPI.gatewayClass.create=false` on every release.
 - To attach to an existing, shared Gateway, set `gatewayAPI.gateway.create=false` and set
   `gatewayAPI.gateway.name`, `namespace` and `sectionName`. Leave `gatewayClass.create=false` and `gateway.port`
   unset; the chart rejects them in this mode. That Gateway's listener must allow routes from this

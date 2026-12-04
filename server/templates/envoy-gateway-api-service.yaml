@@ -1,4 +1,4 @@
-{{- if and .Values.envoy.enabled .Values.gatewayAPI.enabled }}
+{{- if and .Values.envoy.enabled (.Values.gatewayAPI | default dict).enabled }}
 # ClusterIP backend for the TLSRoute. Separate from aqua-lb so both paths can run during migration.
 apiVersion: v1
 kind: Service

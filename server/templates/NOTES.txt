@@ -37,7 +37,7 @@ Get Endpoint of aqua gateway to connect enforcers
  $ kubectl get svc/{{ .Release.Name }}-gateway-svc --namespace {{ .Release.Namespace }}
 {{- end }}
 
-{{- if .Values.gatewayAPI.enabled }}
+{{- if (.Values.gatewayAPI | default dict).enabled }}
 {{- $gwName := include "aqua.gatewayAPI.gatewayName" . }}
 {{- $gwNs := .Release.Namespace }}
 {{- if not .Values.gatewayAPI.gateway.create }}{{- $gwNs = .Values.gatewayAPI.gateway.namespace | default .Release.Namespace }}{{- end }}
