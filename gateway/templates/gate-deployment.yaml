@@ -119,6 +119,7 @@ spec:
           value: {{ .Values.global.db.kerberos.renewalInterval | quote }}
         {{- end }}
         {{- end }}
+        {{- include "aqua.forensicStorage.env" . | nindent 8 }}
         {{- include "server.extraEnvironmentVars" .Values | nindent 8 }}
         {{- include "server.extraSecretEnvironmentVars" .Values | nindent 8 }}
         ports:
@@ -135,8 +136,9 @@ spec:
 {{ toYaml . | indent 10 }}
 {{- end }}
         volumeMounts:
+        {{- include "aqua.forensicStorage.volumeMounts" . | nindent 8 }}
 {{- with .Values.extraVolumeMounts }}
-  {{- toYaml . | nindent 10 }}
+  {{- toYaml . | nindent 8 }}
 {{- end }}
         {{- if .Values.TLS.enabled }}
         - name: certs
@@ -168,6 +170,7 @@ spec:
 {{ toYaml .Values.tolerations | indent 6 }}
       {{- end }}
       volumes:
+      {{- include "aqua.forensicStorage.volumes" . | nindent 6 }}
 {{- with .Values.extraVolumes }}
   {{- toYaml . | nindent 6 }}
 {{- end }}

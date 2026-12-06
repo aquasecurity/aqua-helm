@@ -191,3 +191,72 @@ global:
       keytabSecretName: ""            # K8s Secret name containing the keytab file
       keytabSecretKey: "service.keytab"
       renewalInterval: ""             # Optional: ticket renewal interval in seconds (default: 14400)
+
+  # Forensic artifact storage (self-hosted only).
+  #
+  # Malware files and selective memory dumps are written to a bucket you own. Nothing is
+  # configured in the Aqua console - these values are the configuration, and the console shows
+  # them read-only. No credential value is ever stored in Aqua's database.
+  #
+  # The console and the gateway both need these. The Envoy container does not: it forwards a PUT
+  # the gateway already signed and signs nothing itself, so it is deliberately given no credentials.
+  forensicStorage:
+    enabled: false
+    # Bucket name. Required when enabled.
+    bucket: ""
+    # Region the bucket lives in. Required whenever "endpoint", "caBundle", "forcePathStyle"
+    # or "tlsVerify" is set - the console and the gateway refuse to start without it, and the
+    # chart fails the render rather than letting you find out at boot. On plain AWS it can be
+    # left empty only when the pod environment already carries AWS_REGION, as EKS does with
+    # IRSA; the Envoy route generator needs a region too and produces no upload route without
+    # one.
+    # Note that AQUA_PLATFORM_REGION is not forensics-only - the console reads the same variable
+    # for its cloud-account and volume-scanning paths, so set it to the region you actually run
+    # in rather than to a value chosen only to satisfy the bucket.
+    region: ""
+    # Endpoint URL of an S3-compatible store, e.g. "https://s3.storage.corp.local:9000".
+    # Leave empty for AWS S3.
+    endpoint: ""
+    # Path-style addressing (bucket as a path segment rather than a hostname). Defaults to true
+    # whenever an endpoint is set. Most S3-compatible stores need it, because they have no
+    # wildcard DNS. A bucket name containing a dot also requires it over HTTPS.
+    forcePathStyle: ""
+    # Verify the store's TLS certificate. Leave empty to keep the default (on).
+    tlsVerify: ""
+    # Set to "regional" if the deployment should address us-east-1 as s3.us-east-1.amazonaws.com
+    # rather than the global s3.amazonaws.com. Only read when region is us-east-1. The chart sets
+    # it on the console, the gateway and Envoy together, and it has to stay that way: the console
+    # and the gateway sign the URL while Envoy rewrites the Host, and if the two disagree the
+    # signature does not match and every upload fails with 403. The only accepted values are
+    # "regional" and "legacy"; anything else makes the AWS SDK error out at session build.
+    regionalEndpoint: ""
+    # An internal certificate authority for the store, mounted as a file.
+    caBundle:
+      secretName: ""
+      # key inside the secret
+      secretKey: "ca.pem"
+      # filename it is mounted as
+      fileName: "ca.pem"
+      mountPath: "/etc/aqua/forensic-ca"
+    credentials:
+      # How the console and the gateway authenticate to the store:
+      #   role      - a pod identity (IRSA, workload identity, instance role). Nothing to set here,
+      #               nothing to rotate. Prefer this on AWS.
+      #   file      - a shared credentials file mounted from a secret. A replaced file is picked up
+      #               within five minutes, with no pod restart.
+      #   accessKey - an access key injected as AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY.
+      #               NOTE: environment-variable credentials are read once when the AWS session is
+      #               built, so rotating the secret has no effect until the console and the gateway
+      #               are restarted. Use "file" or "role" if rotation without a restart matters.
+      # "role" is AWS-only: with an "endpoint" set and no key and no credentials file, the
+      # console and the gateway fail at startup with "no credentials are configured".
+      mode: "role"
+      # Secret holding the credentials, for modes "file" and "accessKey".
+      secretName: ""
+      # mode "file": key inside the secret, the filename it is mounted as, and where.
+      secretKey: "credentials"
+      fileName: "credentials"
+      mountPath: "/etc/aqua/forensic-credentials"
+      # mode "accessKey": keys inside the secret.
+      accessKeyIdKey: "aws_access_key_id"
+      secretAccessKeyKey: "aws_secret_access_key"

@@ -45,6 +45,7 @@ spec:
         env:
         - name: ENVOY_UID
           value: "0"
+        {{- include "aqua.forensicStorage.routingEnv" . | nindent 8 }}
         ports:
         - containerPort: 8443
           name: https
@@ -52,6 +53,7 @@ spec:
         volumeMounts:
         - mountPath: /etc/envoy
           name: config
+        {{- include "aqua.forensicStorage.caVolumeMount" . | nindent 8 }}
         {{- if .Values.envoy.TLS.listener.enabled }}
         - mountPath: /etc/ssl/envoy/listener
           name: listener-certs
@@ -89,6 +91,7 @@ spec:
           defaultMode: 420
           name: {{ .Release.Name }}-envoy-conf
         name: config
+      {{- include "aqua.forensicStorage.caVolume" . | nindent 6 }}
       {{- if .Values.envoy.TLS.listener.enabled }}
       - name: listener-certs
         secret:

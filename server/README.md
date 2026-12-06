@@ -15,6 +15,7 @@ These are Helm charts for installation and maintenance of Aqua Container Securit
         - [Installing Aqua Web from Helm Private Repository](#installing-aqua-web-from-helm-private-repository)
     - [Advanced Configuration](#advanced-configuration)
     - [Envoy](#envoy)
+    - [Forensic artifact storage](#forensic-artifact-storage)
     - [Database](#database)
     - [Configuring HTTPS for Aqua's server](#configuring-https-for-aquas-server)
     - [Configuring mTLS/TLS for Aqua Server and Aqua Gateway](#configuring-mtlstls-for-aqua-server-and-aqua-gateway)
@@ -180,6 +181,132 @@ load balancer. Following are the detailed steps to enable and deploy a secure en
    ```
 
 5. For more customizations please refer to [***Configurable Variables***](#configurable-variables)
+
+## Forensic artifact storage
+
+Self-hosted deployments can keep malware files and selective memory dumps in a bucket you own -
+AWS S3 or any S3-compatible store such as MinIO. The bucket, its credentials and the network opening
+to reach it are all yours; Aqua never stores a credential value in its database, and there is nothing
+to configure in the console. These chart values **are** the configuration, and the console shows them
+read-only under **Administration -> Settings -> Enforcers -> Forensic Artifacts**, with a Test
+Connection button.
+
+The values live under `global`, so a single block reaches both the console and the gateway:
+
+```yaml
+global:
+  forensicStorage:
+    enabled: true
+    bucket: acme-forensics
+    region: us-west-2
+    credentials:
+      mode: role
+```
+
+> If you were already setting `AQUA_CENTRAL_BUCKET_NAME` and friends through
+> `web.extraEnvironmentVars` / `gateway.extraEnvironmentVars`, remove them when you switch to this
+> block. Both end up in the container's `env` list, and Kubernetes lets the **last** entry with a
+> given name win - `extraEnvironmentVars` is rendered after this block, so the old values would
+> quietly take precedence with no error.
+
+### Credential modes, and why the mode matters
+
+| `credentials.mode` | What it is | Rotating the credential |
+| --- | --- | --- |
+| `role` | A pod identity - IRSA, workload identity, or an instance role. Nothing to set, nothing to rotate. | Nothing to do. Prefer this on AWS. |
+| `file` | A shared credentials file mounted from a secret. | Replace the secret. Picked up within five minutes, **no pod restart**. |
+| `accessKey` | An access key injected as `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`. | **The console and the gateway must be restarted.** Environment-variable credentials are read once, when the AWS session is built. |
+
+If rotating a key without a restart matters to you, use `role` or `file`. `accessKey` is supported
+because some stores offer nothing else, but it cannot do live rotation and the chart will not pretend
+otherwise.
+
+A `file`-mode secret holds a standard AWS shared-credentials file:
+
+```shell
+cat > credentials <<'EOF'
+[default]
+aws_access_key_id = ...
+aws_secret_access_key = ...
+EOF
+
+kubectl create secret generic aqua-forensic-credentials -n aqua --from-file=credentials
+```
+
+```yaml
+global:
+  forensicStorage:
+    enabled: true
+    bucket: acme-forensics
+    region: us-west-2
+    credentials:
+      mode: file
+      secretName: aqua-forensic-credentials
+```
+
+### An S3-compatible store
+
+```yaml
+global:
+  forensicStorage:
+    enabled: true
+    bucket: acme-forensics
+    region: us-east-1
+    endpoint: "https://s3.storage.corp.local:9000"
+    forcePathStyle: true
+    credentials:
+      mode: file
+      secretName: aqua-forensic-credentials
+    caBundle:
+      secretName: corp-root-ca
+      secretKey: ca.pem
+```
+
+`forcePathStyle` defaults to `true` whenever an endpoint is set, because most S3-compatible stores
+have no wildcard DNS and cannot address the bucket as a hostname. It is also required on AWS when the
+bucket name contains a dot, since the certificate for `*.s3.<region>.amazonaws.com` does not match a
+dotted bucket name over HTTPS.
+
+`caBundle` is only for an internal certificate authority in front of the store. Set `tlsVerify: false`
+to skip verification entirely - the console then shows certificate verification as off, so an operator
+can see it.
+
+### What the bucket policy needs
+
+Write, read and tag. `s3:ListBucket` is **not** required and the connection test does not use it; a
+least-privilege bucket answers 403 rather than 404 for a missing object, which the console handles.
+Delete is not required either - the connection test's test object is simply left behind if the policy
+forbids removing it.
+
+### The upload path
+
+Enforcers do not write to the bucket. The gateway hands an enforcer a presigned URL whose host has
+been replaced by the Aqua endpoint the enforcer already talks to, so no worker node needs a route to
+object storage. **That endpoint must be the Envoy service** (`envoy.enabled: true`, with
+`global.gateway.address` on the enforcer chart pointing at it) - the gateway itself serves gRPC on
+8443 and does not terminate the upload. Downloads are unaffected: the console presigns a GET and the
+analyst's browser fetches it directly.
+
+The console pod, the gateway pod, the Envoy pod and the analyst's browser each need to reach the
+bucket endpoint. The console and the gateway honour `HTTPS_PROXY` and `NO_PROXY`, because the
+signing and the connection test run in Go. **Envoy does not** - its upstream cluster ignores proxy
+environment variables entirely, so the Envoy pod needs a route to the store that does not depend on
+one.
+
+`envoy.enabled` defaults to `false` and nothing links it to `forensicStorage.enabled`. Enabling
+forensic storage without an Envoy in front of the gateway renders perfectly well and collects
+nothing, because the enforcer's upload has no listener that terminates it. Downloads still work.
+
+Enabling `forensicStorage` gives the Envoy container the **routing** values - bucket, region,
+endpoint, addressing and the CA bundle - and a generator in its entrypoint adds two upload routes to
+whatever configuration the container was deployed with, leaving everything else in that file alone.
+If you replace the configuration with `envoy.custom_envoy_files`, the routes are added to yours,
+provided it has exactly one virtual host and uses no YAML anchors. If it has neither or both, the
+generator refuses and says so on stderr, and Envoy starts with your file unchanged rather than one
+that cannot be round-tripped safely. The container writes the generated configuration to `/tmp`, so
+do not give it a read-only root filesystem without mounting a writable `/tmp`.
+Envoy is deliberately given **no credentials** in any mode, `accessKey` included: it forwards a PUT
+the gateway already signed and signs nothing itself.
 
 ## Database
 

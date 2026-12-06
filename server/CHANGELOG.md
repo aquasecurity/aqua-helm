@@ -1,6 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## 2022.4.38 (Dec 2nd, 2026)
+* SLK-155243 Add global.forensicStorage for self-hosted forensic artifact storage (bucket, region, endpoint, addressing, CA bundle and credentials) on the Console, the Gateway and Envoy (SLK-129250)
+* SLK-155243 Fix web.extraVolumeMounts rendering at a different indentation from the other volumeMounts, which produced invalid YAML when combined with any of them (SLK-129250)
+
 ## 2022.4.37 (Nov 11th, 2026)
 * SLK-149142 Add web.terminatedContainers values for the Console terminated-container retention env vars (SLK-133183)
 
