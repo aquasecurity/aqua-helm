@@ -1,0 +1,15 @@
+{{- if (.Values.gatewayAPI | default dict).enabled }}
+{{- if (.Values.gatewayAPI.gatewayClass | default dict).create }}
+# Optional: only for single-release installs whose implementation does not create a GatewayClass.
+# Owned by this release and removed on helm uninstall. If multiple releases share a GatewayClass,
+# create it outside the chart and set gatewayAPI.gatewayClass.create=false on every release.
+apiVersion: {{ include "aqua.gatewayAPI.apiVersion" . }}
+kind: GatewayClass
+metadata:
+  name: {{ required "gatewayAPI.gatewayClass.name is required when gatewayAPI.gatewayClass.create=true" .Values.gatewayAPI.gatewayClass.name }}
+  labels:
+{{ include "aqua.labels" . | indent 4 }}
+spec:
+  controllerName: {{ required "gatewayAPI.gatewayClass.controllerName is required when gatewayAPI.gatewayClass.create=true" .Values.gatewayAPI.gatewayClass.controllerName | quote }}
+{{- end }}
+{{- end }}
