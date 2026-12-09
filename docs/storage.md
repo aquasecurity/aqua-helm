@@ -4,7 +4,7 @@ for setting StorageClasses or PersistentVolumeClaims.
 
 ## Persistence
 
-By default persistence is enabled, and a PersistentVolumeClaim is created and mounted in that directory. As a result, a persistent volume will need to be defined, [Examples](https://kubernetes.io/docs/user-guide/persistent-volumes/)
+By default persistence is enabled, and a PersistentVolumeClaim is created and mounted in that directory. As a result, a persistent volume will need to be defined, [Examples](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)
 
 In order to disable this functionality you can change the values.yaml to disable persistence and use an emptyDir instead.
 
