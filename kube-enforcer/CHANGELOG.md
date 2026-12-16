@@ -3,6 +3,7 @@ All notable changes to this project will be documented in this file.
 
 ## 2022.4.88 ( December 14th, 2026 )
 * Set the KubeEnforcer `livenessProbe.timeoutSeconds` to `5` (was the Kubernetes default of 1 second), so a briefly slow `/healthz` response does not restart a healthy KubeEnforcer
+* Set the KubeEnforcer `readinessProbe.timeoutSeconds` to `5` (was the Kubernetes default of 1 second), so a briefly slow `/readyz` response does not take a working KubeEnforcer out of service
 
 ## 2022.4.87 ( November 26th, 2026 )
 * Update trivy-operator to 0.37.0 (`trivy.image.tag`) and the Trivy scanner image to 0.77.0 (`trivy.tag` in the trivy-operator ConfigMap), aligned with upstream trivy-operator chart 0.39.0
