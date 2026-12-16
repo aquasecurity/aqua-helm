@@ -274,6 +274,7 @@ readinessProbe:
     port: 8080
   initialDelaySeconds: 60
   periodSeconds: 30
+  timeoutSeconds: 5
 
 livenessProbe:
   httpGet:
@@ -281,6 +282,7 @@ livenessProbe:
     port: 8080
   initialDelaySeconds: 60
   periodSeconds: 30
+  timeoutSeconds: 5
 
 ## Please use the below probes for KubeEnforcer version < 6.5.22052 or version != latest
 ## livenessProbe:
