@@ -1,3 +1,27 @@
+{{- if include "aqua.forensicStorage.enabled" . -}}
+node:
+  id: {{ .Release.Name }}-envoy
+  cluster: {{ .Release.Name }}-envoy
+  metadata:
+    gateway_cluster: {{ .Release.Name }}-gateway-svc
+dynamic_resources:
+  cds_config:
+    resource_api_version: V3
+    initial_fetch_timeout: 0s
+    ads: {}
+  ads_config:
+    api_type: GRPC
+    transport_api_version: V3
+    rate_limit_settings:
+      max_tokens: 20
+      fill_rate: 1
+    grpc_services:
+    - envoy_grpc:
+        cluster_name: {{ .Release.Name }}-gateway-svc
+      initial_metadata:
+      - key: x-aqua-xds-token
+        value: "AQUA_ENVOY_XDS_TOKEN_PLACEHOLDER"
+{{ end -}}
 static_resources:
   listeners:
   - address:
@@ -16,8 +40,22 @@ static_resources:
             typed_config:
               "@type": type.googleapis.com/envoy.extensions.access_loggers.file.v3.FileAccessLog
               path: "/dev/stdout"
+              {{- if include "aqua.forensicStorage.enabled" . }}
+              log_format:
+                text_format_source:
+                  inline_string: "[%START_TIME%] \"%REQ(:METHOD)% %PATH(NQ:ORIG_OR_PATH)% %PROTOCOL%\" %RESPONSE_CODE% %RESPONSE_FLAGS% %BYTES_RECEIVED% %BYTES_SENT% %DURATION% \"%REQ(X-REQUEST-ID)%\" \"%REQ(:AUTHORITY)%\" \"%UPSTREAM_HOST%\"\n"
+              {{- end }}
           codec_type: AUTO
           stat_prefix: ingress_https
+          {{- if include "aqua.forensicStorage.enabled" . }}
+          normalize_path: true
+          rds:
+            route_config_name: local_route
+            config_source:
+              resource_api_version: V3
+              initial_fetch_timeout: 0s
+              ads: {}
+          {{- else }}
           route_config:
             name: local_route
             virtual_hosts:
@@ -30,6 +68,7 @@ static_resources:
                 route:
                   cluster: {{ .Release.Name }}-gateway-svc
                   timeout: 0s
+          {{- end }}
           http_filters:
           - name: envoy.extensions.filters.http.health_check
             typed_config:

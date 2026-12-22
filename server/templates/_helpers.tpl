@@ -161,3 +161,41 @@ based on env_size, unless explicitly overridden via shmSize
 {{- end }}
 
 
+
+{{- define "aqua.forensicStorage.enabled" -}}
+{{- if ((.Values.global).forensicStorage).enabled -}}true{{- end -}}
+{{- end -}}
+
+{{- define "aqua.forensicStorage.routeTokenSecretName" -}}
+{{- ((.Values.global).forensicStorage).routeTokenSecret | default (printf "%s-envoy-route-token" .Release.Name) -}}
+{{- end -}}
+
+{{- define "aqua.forensicStorage.volumes" -}}
+{{- $fs := (.Values.global).forensicStorage | default dict -}}
+{{- if $fs.credentialsFileSecret }}
+- name: forensic-storage-credentials
+  secret:
+    defaultMode: 420
+    secretName: {{ $fs.credentialsFileSecret }}
+{{- end }}
+{{- if $fs.caBundleConfigMap }}
+- name: forensic-storage-ca
+  configMap:
+    defaultMode: 420
+    name: {{ $fs.caBundleConfigMap }}
+{{- end }}
+{{- end -}}
+
+{{- define "aqua.forensicStorage.volumeMounts" -}}
+{{- $fs := (.Values.global).forensicStorage | default dict -}}
+{{- if $fs.credentialsFileSecret }}
+- name: forensic-storage-credentials
+  mountPath: /etc/aqua/forensic-storage/credentials
+  readOnly: true
+{{- end }}
+{{- if $fs.caBundleConfigMap }}
+- name: forensic-storage-ca
+  mountPath: /etc/aqua/forensic-storage/ca
+  readOnly: true
+{{- end }}
+{{- end -}}

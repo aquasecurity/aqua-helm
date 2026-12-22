@@ -111,3 +111,42 @@ Create chart name and version as used by the chart label.
 {{- define "aqua.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
+{{- define "aqua.gateway.forensicStorage.env" -}}
+{{- if ((.Values.global).forensicStorage).enabled }}
+- name: AQUA_ENVOY_XDS_TOKEN
+  valueFrom:
+    secretKeyRef:
+      name: {{ ((.Values.global).forensicStorage).routeTokenSecret | default (printf "%s-envoy-route-token" .Release.Name) }}
+      key: token
+{{- end }}
+{{- end -}}
+
+{{- define "aqua.gateway.forensicStorage.volumes" -}}
+{{- $fs := (.Values.global).forensicStorage | default dict -}}
+{{- if $fs.credentialsFileSecret }}
+- name: forensic-storage-credentials
+  secret:
+    defaultMode: 420
+    secretName: {{ $fs.credentialsFileSecret }}
+{{- end }}
+{{- if $fs.caBundleConfigMap }}
+- name: forensic-storage-ca
+  configMap:
+    defaultMode: 420
+    name: {{ $fs.caBundleConfigMap }}
+{{- end }}
+{{- end -}}
+
+{{- define "aqua.gateway.forensicStorage.volumeMounts" -}}
+{{- $fs := (.Values.global).forensicStorage | default dict -}}
+{{- if $fs.credentialsFileSecret }}
+- name: forensic-storage-credentials
+  mountPath: /etc/aqua/forensic-storage/credentials
+  readOnly: true
+{{- end }}
+{{- if $fs.caBundleConfigMap }}
+- name: forensic-storage-ca
+  mountPath: /etc/aqua/forensic-storage/ca
+  readOnly: true
+{{- end }}
+{{- end -}}

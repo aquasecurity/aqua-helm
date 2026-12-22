@@ -181,6 +181,104 @@ load balancer. Following are the detailed steps to enable and deploy a secure en
 
 5. For more customizations please refer to [***Configurable Variables***](#configurable-variables)
 
+## Forensic artifact storage
+
+Enforcers can upload forensic file evidence and selective memory dumps to an S3 bucket you own (AWS S3, or an S3-compatible store such as MinIO). The bucket, region, endpoint and credential are configured in the Console, under **Settings > Enforcers > Artifact Storage**, and can be changed there without redeploying. The chart only prepares the deployment for it.
+
+Requires Console, Gateway and Envoy images that include SLK-129250.
+
+1. Enable Envoy and the upload routes:
+
+   ```yaml
+   global:
+     forensicStorage:
+       enabled: true
+   envoy:
+     enabled: true
+   ```
+
+   This creates the Secret `<release>-envoy-route-token`, gives its value to the Gateway and to Envoy, and makes Envoy take its routes from the Gateway. A change saved in the Console reaches Envoy within about half a minute, with no restart. Envoy never holds a storage credential.
+
+   The token is generated once and kept on `helm upgrade`. Where the chart is rendered without access to the cluster (`helm template`, Argo CD), or the Gateway is installed from its own chart, create the Secret yourself with a key named `token` (letters, digits, dot, dash and underscore only) and name it in `global.forensicStorage.routeTokenSecret`, otherwise a new token is rendered every time and the Gateway and Envoy stop agreeing after the next restart:
+
+   ```shell
+   kubectl -n aqua create secret generic aqua-envoy-route-token --from-literal=token="$(openssl rand -hex 24)"
+   ```
+
+2. Point the Enforcers at Envoy instead of the Gateway. In the Enforcer chart set `global.gateway.address` to the Envoy service (`aqua-lb`) and `global.gateway.port` to its port (`envoy.service.ports`). Enforcers that connect straight to the Gateway cannot upload.
+
+3. Open **Settings > Enforcers > Artifact Storage** in the Console, fill in the bucket, run **Test connection**, and save. The card shows **Upload proxy: Connected** once Envoy has the routes for the saved bucket.
+
+### Optional mounts
+
+| Value | Mounted at, in the Console and the Gateway | Use |
+| --- | --- | --- |
+| `global.forensicStorage.credentialsFileSecret` | `/etc/aqua/forensic-storage/credentials/<key>` | A Secret holding an AWS shared credentials file. Choose **Mounted credentials file** in the Console and enter this path. |
+| `global.forensicStorage.caBundleConfigMap` | `/etc/aqua/forensic-storage/ca/<key>` | A ConfigMap holding the CA bundle (PEM) of a store with a private certificate. Enter this path as **CA bundle path** in the Console. |
+
+No chart value takes a bucket, a region, an endpoint or an access key.
+
+### Notes
+
+- If you set `SCALOCK_ENCRYPTION_KEY`, set the same value on the Console and on the Gateway. The Console encrypts a stored access key with it and the Gateway decrypts it to sign uploads.
+- When upgrading, roll the Gateway before Envoy. An Envoy that takes its routes from a Gateway that does not serve them yet forwards nothing until the Gateway is upgraded.
+- With `helm template | kubectl apply` or Argo CD and no `global.forensicStorage.routeTokenSecret`, the route token is generated again on every render. While the Gateway and Envoy hold different tokens Envoy gets no routes and forwards nothing, including the Enforcer connections, until both are restarted with the same token. Set `routeTokenSecret` in these setups.
+- With `envoy.custom_envoy_files` the chart does not template the Envoy configuration, so add the `node`, `dynamic_resources` and `rds` blocks from `conf/envoy.yaml.tpl` to your own file.
+- Without `global.forensicStorage.enabled` the chart renders exactly as before.
+
+### Bucket permissions
+
+The identity Aqua uses needs these actions on the bucket and nothing else:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:PutObjectTagging", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::<bucket>/file-evidence/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::<bucket>",
+      "Condition": { "StringLike": { "s3:prefix": ["file-evidence/*"] } }
+    }
+  ]
+}
+```
+
+`s3:DeleteObject` is only used to remove the object the connection test writes; without it the test reports a warning and everything else works. Without `s3:ListBucket` the store answers 403 instead of 404 for an object that does not exist, and the Console reports that as an error rather than as a missing artifact.
+
+### Retention
+
+Aqua never deletes an artifact, so the bucket needs lifecycle rules or nothing is ever removed.
+
+- Selective memory dumps are uploaded under `file-evidence/selective_memory_dump/` with the tag `selective-mem-dump-ttl`, whose value is the retention set in the Console followed by `d` (for example `7d`). Add one rule per retention value you use.
+- Forensic file evidence is uploaded under `file-evidence/` with no tag. Expire it with a prefix rule.
+
+```json
+{
+  "Rules": [
+    {
+      "ID": "aqua-memory-dumps-7d",
+      "Status": "Enabled",
+      "Filter": { "And": { "Prefix": "file-evidence/selective_memory_dump/", "Tags": [{ "Key": "selective-mem-dump-ttl", "Value": "7d" }] } },
+      "Expiration": { "Days": 7 }
+    },
+    {
+      "ID": "aqua-file-evidence",
+      "Status": "Enabled",
+      "Filter": { "Prefix": "file-evidence/" },
+      "Expiration": { "Days": 90 }
+    }
+  ]
+}
+```
+
+When two rules match an object, the store applies the shorter expiry.
+
 ## Database
 
 1. By default, the Aqua helm chart will deploy a database container. If you wish to use an external database please

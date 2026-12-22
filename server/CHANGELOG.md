@@ -1,6 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## 2022.4.38 (Dec 22nd, 2026)
+* SLK-157438 Add global.forensicStorage: Envoy takes its routes from the gateway so forensic artifact storage is configured in the Console, with optional mounts for a credentials file and a CA bundle (SLK-129250)
+* SLK-157438 Fix web.extraVolumeMounts rendering at a different indentation from the other volumeMounts
+
 ## 2022.4.37 (Nov 11th, 2026)
 * SLK-149142 Add web.terminatedContainers values for the Console terminated-container retention env vars (SLK-133183)
 

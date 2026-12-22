@@ -167,7 +167,7 @@ spec:
 {{- end }}
         volumeMounts:
         {{- with .Values.web.extraVolumeMounts }}
-          {{- toYaml . | nindent 10 }}
+          {{- toYaml . | nindent 8 }}
         {{- end }}
         {{- if .Values.dockerSock.mount }}
         - mountPath: /var/run/docker.sock
@@ -189,6 +189,9 @@ spec:
           readOnly: true
         {{- end }}
         {{- include "server.additionalCertVolumeMounts" .Values | nindent 8 }}
+        {{- with (include "aqua.forensicStorage.volumeMounts" .) }}
+        {{- . | nindent 8 }}
+        {{- end }}
         resources:
 {{ toYaml .Values.web.resources | indent 12 }}
 {{- if .Values.sidecarContainers.enabled }}
@@ -249,4 +252,7 @@ spec:
             path: {{ .Values.global.db.kerberos.keytabSecretKey }}
       {{- end }}
       {{- include "server.additionalCertVolumes" .Values | nindent 6 }}
+      {{- with (include "aqua.forensicStorage.volumes" .) }}
+      {{- . | nindent 6 }}
+      {{- end }}
 

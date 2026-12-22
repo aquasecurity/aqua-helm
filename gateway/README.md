@@ -107,6 +107,10 @@ Follow the steps in this section for production grade deployments. You can eithe
       ```
    6. Note: In Active-Active mode set respective values to pubsub variables
 
+## Forensic artifact storage
+
+When this chart is installed on its own with `global.forensicStorage.enabled`, it does not create the route token Secret. Create a Secret with a key named `token`, holding the same value the Envoy in front of this Gateway uses, and name it in `global.forensicStorage.routeTokenSecret`. Without it the Gateway pod does not start.
+
 ## Configurable Variables
 
 | Parameter                                           | Description                                                                                                                                                    | Default                | Mandatory                                                                                        |

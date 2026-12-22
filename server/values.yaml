@@ -83,6 +83,11 @@ podSecurityPolicy:
   privileged: true
 
 global:
+  forensicStorage:
+    enabled: false
+    routeTokenSecret: ""
+    credentialsFileSecret: ""
+    caBundleConfigMap: ""
   # Specify the Kubernetes (k8s) platform acronym.
   # Allowed values are:
   # - aks: Azure Kubernetes Service

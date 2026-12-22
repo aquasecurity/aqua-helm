@@ -121,6 +121,9 @@ spec:
         {{- end }}
         {{- include "server.extraEnvironmentVars" .Values | nindent 8 }}
         {{- include "server.extraSecretEnvironmentVars" .Values | nindent 8 }}
+        {{- with (include "aqua.gateway.forensicStorage.env" .) }}
+        {{- . | nindent 8 }}
+        {{- end }}
         ports:
         - containerPort: 3622
           protocol: TCP
@@ -136,7 +139,7 @@ spec:
 {{- end }}
         volumeMounts:
 {{- with .Values.extraVolumeMounts }}
-  {{- toYaml . | nindent 10 }}
+  {{- toYaml . | nindent 8 }}
 {{- end }}
         {{- if .Values.TLS.enabled }}
         - name: certs
@@ -152,6 +155,9 @@ spec:
         - name: kerberos-keytab
           mountPath: /etc/security/keytabs
           readOnly: true
+        {{- end }}
+        {{- with (include "aqua.gateway.forensicStorage.volumeMounts" .) }}
+        {{- . | nindent 8 }}
         {{- end }}
         resources:
 {{ toYaml .Values.resources | indent 12 }}
@@ -199,4 +205,7 @@ spec:
           items:
           - key: {{ .Values.global.db.kerberos.keytabSecretKey }}
             path: {{ .Values.global.db.kerberos.keytabSecretKey }}
+      {{- end }}
+      {{- with (include "aqua.gateway.forensicStorage.volumes" .) }}
+      {{- . | nindent 6 }}
       {{- end }}

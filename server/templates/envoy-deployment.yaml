@@ -45,6 +45,13 @@ spec:
         env:
         - name: ENVOY_UID
           value: "0"
+        {{- if include "aqua.forensicStorage.enabled" . }}
+        - name: AQUA_ENVOY_XDS_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "aqua.forensicStorage.routeTokenSecretName" . }}
+              key: token
+        {{- end }}
         ports:
         - containerPort: 8443
           name: https

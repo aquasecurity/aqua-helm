@@ -1,6 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 
+## 2022.4.19 (Dec 22nd, 2026)
+* SLK-157438 Add global.forensicStorage: the gateway serves Envoy its upload routes and can mount a credentials file and a CA bundle for forensic artifact storage (SLK-129250)
+* SLK-157438 Fix extraVolumeMounts rendering at a different indentation from the other volumeMounts
+
 ## 2022.4.18 ( May 3rd, 2026 )
 * Update the version of the helm chart to 2022.4.18
 
