@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2022.4.7 ( Dec 23rd, 2026 )
+* Fix rendering with `TLS.enabled=true`
+* Set `extraEnvironmentVars` and `extraSecretEnvironmentVars` at the top level of the values, with or without TLS
+
 ## 2022.4.6 ( Jul 26th, 2024 )
 * Add support for Extra Environment Variables - [#874](https://github.com/aquasecurity/aqua-helm/pull/874)
 

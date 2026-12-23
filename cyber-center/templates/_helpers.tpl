@@ -58,3 +58,34 @@ Else if .Values.serviceAccount.create set to true, so will becreate serviceAccou
     {{ .Values.serviceaccount.name | default (printf "aqua-sa") }}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Inject extra environment vars in the format key:value, if populated
+*/}}
+{{- define "extraEnvironmentVars" -}}
+{{ if .extraEnvironmentVars -}}
+{{ range $key, $value := .extraEnvironmentVars }}
+{{ if or (eq ( $key | lower ) "http_proxy") (eq ( $key | lower ) "https_proxy") (eq ( $key | lower ) "no_proxy") }}
+- name: {{ printf "%s" $key | replace "." "_" | lower | quote }}
+{{ else }}
+- name: {{ printf "%s" $key | replace "." "_" | upper | quote }}
+{{ end }}
+  value: {{ $value | quote }}
+{{- end }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Inject extra environment populated by secrets, if populated
+*/}}
+{{- define "extraSecretEnvironmentVars" -}}
+{{- if .extraSecretEnvironmentVars -}}
+{{- range .extraSecretEnvironmentVars }}
+- name: {{ .envName }}
+  valueFrom:
+    secretKeyRef:
+      name: {{ .secretName }}
+      key: {{ .secretKey }}
+{{- end -}}
+{{- end -}}
+{{- end -}}
